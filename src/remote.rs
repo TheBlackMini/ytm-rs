@@ -78,6 +78,8 @@ pub enum Cmd {
     SetVolume(f32),
     /// `None` toggles the heart of what's playing.
     Like(Option<bool>),
+    /// Plays a playlist by ID, or a playlist link's `list` parameter.
+    PlayPlaylist(String),
     /// Toggles shuffle.
     Shuffle,
     /// `None` cycles off, then all, then one.
@@ -324,6 +326,14 @@ fn parse_cmd(text: &str) -> Option<Cmd> {
             None => None,
             Some(v) => Some(v.as_bool()?),
         }),
+        "play_playlist" => {
+            let id = value?.as_str()?.trim();
+            if id.is_empty() || id.len() > 512 {
+                return None;
+            }
+            // Playlist pages browse `VL<id>`; the rest of the app keeps IDs without it.
+            Cmd::PlayPlaylist(id.strip_prefix("VL").unwrap_or(id).to_owned())
+        }
         "shuffle" => Cmd::Shuffle,
         "repeat" => Cmd::Repeat(match value {
             None => None,
@@ -358,6 +368,14 @@ mod tests {
             parse_cmd(r#"{"cmd":"like","value":false}"#),
             Some(Cmd::Like(Some(false)))
         );
+        assert_eq!(
+            parse_cmd(r#"{"cmd":"play_playlist","value":"PL123"}"#),
+            Some(Cmd::PlayPlaylist("PL123".into()))
+        );
+        assert_eq!(
+            parse_cmd(r#"{"cmd":"play_playlist","value":" VLPL123 "}"#),
+            Some(Cmd::PlayPlaylist("PL123".into()))
+        );
         assert_eq!(parse_cmd(r#"{"cmd":"shuffle"}"#), Some(Cmd::Shuffle));
         assert_eq!(parse_cmd(r#"{"cmd":"repeat"}"#), Some(Cmd::Repeat(None)));
         assert_eq!(
@@ -374,6 +392,9 @@ mod tests {
             "{}",
             r#"{"cmd":"fly"}"#,
             r#"{"cmd":"like","value":"yes"}"#,
+            r#"{"cmd":"play_playlist"}"#,
+            r#"{"cmd":"play_playlist","value":""}"#,
+            r#"{"cmd":"play_playlist","value":7}"#,
             r#"{"cmd":"set_volume"}"#,
             r#"{"cmd":"repeat","value":"two"}"#,
         ] {

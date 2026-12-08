@@ -198,6 +198,7 @@ impl App {
                     self.apply(action);
                 }
             }
+            Cmd::PlayPlaylist(id) => self.apply(Action::PlayCollection(Target::Playlist(id), false)),
             Cmd::Shuffle => self.toggle_shuffle(),
             Cmd::Repeat(mode) => {
                 self.queue.repeat = match mode {
