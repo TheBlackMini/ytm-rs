@@ -1,0 +1,4 @@
+dist/
+target/
+com.grapedjuice.ytmrs.sdPlugin/bin/
+__pycache__/
